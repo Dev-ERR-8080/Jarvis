@@ -1,0 +1,90 @@
+{
+    "work": {
+        "projects": {
+            "jarvis": {
+                "directory": "D:\\jarvis",
+                "editor": "VS Code",
+                "apps": [
+                    "chrome.exe"
+                ],
+                "services": [
+                    {
+                        "name": "FastAPI Core",
+                        "cmd": "uvicorn jarvis_assistant:app --reload --port 4000",
+                        "working_dir": "D:\\jarvis"
+                    },
+                    {
+                        "name": "Hotword Engine",
+                        "cmd": "python hotword_server.py",
+                        "working_dir": "D:\\jarvis"
+                    }
+                ],
+                "urls": [
+                    "http://127.0.0.1:4000/status",
+                    "file:///D:/jarvis/dashboard/jarvis_cockpit.html"
+                ]
+            },
+            "capstone": {
+                "directory": "D:\\Capstone",
+                "description": "Smart Urban Civic Issue Reporting",
+                "editor": [
+                    {
+                        "name": "IntelliJ IDEA",
+                        "path": "D:\\Capstone\\backend"
+                    },
+                    {
+                        "name": "Android Studio",
+                        "path": "D:\\Capstone\\frontend\\civicconnect"
+                    }
+                ],
+                "apps": [
+                    "chrome.exe",
+                    "postman.exe"
+                ],
+                "services": [
+                    {
+                        "name": "Docker (Redis & RabbitMQ)",
+                        "cmd": "docker start redis_cap rabbit_cap || (docker run -d --name redis_cap -p 6379:6379 redis & docker run -d --name rabbit_cap -p 5672:5672 -p 15672:15672 rabbitmq:3-management)",
+                        "working_dir": "D:\\Capstone"
+                    },
+                    {
+                        "name": "Spring Boot Backend",
+                        "cmd": "mvnw spring-boot:run",
+                        "working_dir": "D:\\Capstone\\backend"
+                    },
+                    {
+                        "name": "Flutter Android App",
+                        "cmd": "flutter run",
+                        "working_dir": "D:\\Capstone\\frontend\\civicconnect"
+                    }
+                ],
+                "urls": [
+                    "http://localhost:8080/swagger-ui.html",
+                    "http://localhost:8761",
+                    "http://localhost:15672"
+                ]
+            }
+        },
+        "cleanup_apps": [
+            "steam.exe",
+            "discord.exe",
+            "spotify.exe"
+        ]
+    },
+    "gaming": {
+        "profiles": {
+            "steam": {
+                "path": "C:\\Program Files (x86)\\Steam\\steam.exe",
+                "args": []
+            }
+        },
+        "cleanup_apps": [
+            "code.exe",
+            "idea64.exe",
+            "studio64.exe",
+            "slack.exe",
+            "postman.exe",
+            "java.exe"
+        ]
+    }
+}

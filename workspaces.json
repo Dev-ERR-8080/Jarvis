@@ -1,0 +1,153 @@
+{
+    "work": {
+        "projects": {
+            "jarvis": {
+                "directory": "D:\\jarvis",
+                "editor": "VS Code",
+                "apps": [
+                    "chrome.exe"
+                ],
+                "services": [
+                    {
+                        "name": "FastAPI Core",
+                        "cmd": "uvicorn jarvis_assistant:app --reload --port 4000",
+                        "working_dir": "D:\\jarvis"
+                    },
+                    {
+                        "name": "Hotword Engine",
+                        "cmd": "python hotword_server.py",
+                        "working_dir": "D:\\jarvis"
+                    }
+                ],
+                "urls": [
+                    "http://127.0.0.1:4000/status",
+                    "file:///D:/jarvis/dashboard/jarvis_cockpit.html",
+                    "https://gemini.google.com/app/09775e19929d7dc3",
+                    "https://claude.ai/chat/5c06a3b8-96c3-4f5a-945a-2ffcf5859013",
+                    "https://chatgpt.com/c/68c64918-22c4-8321-9b1e-8ad09cc4f248"
+                ]
+            },
+            "capstone": {
+                "directory": "D:\\Capstone",
+                "description": "Smart Urban Civic Issue Reporting",
+                "editor": [
+                    {
+                        "name": "IntelliJ IDEA",
+                        "path": "D:\\Capstone\\backend"
+                    },
+                    {
+                        "name": "Android Studio",
+                        "path": "D:\\Capstone\\frontend_app"
+                    }
+                ],
+                "apps": [
+                    "chrome.exe",
+                    "postman.exe",
+                    "docker.exe"
+                ],
+                "services": [
+                    {
+                        "name": "Docker (Redis & RabbitMQ)",
+                        "cmd": "docker run -d --name redis_cap -p 6379:6379 redis & docker run -d --name rabbit_cap -p 5672:5672 -p 15672:15672 rabbitmq:3-management",
+                        "working_dir": "D:\\Capstone"
+                    },
+                    {
+                        "name": "Spring Boot Backend",
+                        "cmd": "mvnw spring-boot:run",
+                        "working_dir": "D:\\Capstone\\backend"
+                    },
+                    {
+                        "name": "Flutter Android App",
+                        "cmd": "flutter run",
+                        "working_dir": "D:\\Capstone\\frontend\\civicconnect"
+                    }
+                ],
+                "urls": [
+                    "http://localhost:3000",
+                    "http://localhost:3737/swagger-ui.html",
+                    "http://localhost:8080/swagger-ui.html", 
+                    "http://localhost:8081/swagger-ui.html",
+                    "http://localhost:8082/swagger-ui.html",
+                    "http://localhost:8083/swagger-ui.html",
+                    "http://localhost:8761",
+                    "http://localhost:15672",
+                    "https://gemini.google.com/app/320159fb616add1e",
+                    "https://gemini.google.com/app/3c29eb0292fb292b",
+                    "https://chatgpt.com/c/68d93d1b-62bc-8330-9696-29b619c80c42"
+                ]
+            },
+            "Chess_clone": {
+                "directory": "D:\\Downloads\\demo\\Chess_Clone_Microservices",
+                "description": "A chess.com clone built using microservices architecture with Spring Boot, React, and Docker. ensuring fault tolerance and scalability.",
+                "editor": [
+                    {
+                        "name": "IntelliJ IDEA",
+                        "path": "D:\\Downloads\\demo\\Chess_Clone_Microservices"
+                    },
+                    {
+                        "name": "VS Code ",
+                        "path": "D:\\Downloads\\demo\\Chess_Clone_Microservices\\frontend_service"
+                    }
+                ],
+                "apps": [
+                    "chrome.exe",
+                    "postman.exe",
+                    "docker.exe"
+                ],
+                "services": [
+                    {
+                        "name": "Docker (Redis & RabbitMQ)",
+                        "cmd": "docker run -d --name redis_cap -p 6379:6379 redis & docker run -d --name rabbit_cap -p 5672:5672 -p 15672:15672 rabbitmq:3-management",
+                        "working_dir": "D:\\Downloads\\demo\\Chess_Clone_Microservices"
+                    },
+                    {
+                        "name": "Spring Boot Backend",
+                        "cmd": "mvnw spring-boot:run",
+                        "working_dir": "D:\\Downloads\\demo\\Chess_Clone_Microservices"
+                    }
+                ],
+                "urls": [
+                    "http://localhost:3001",
+                    "http://localhost:3737/swagger-ui.html",
+                    "http://localhost:8080/swagger-ui.html", 
+                    "http://localhost:8081/swagger-ui.html",
+                    "http://localhost:8082/swagger-ui.html",
+                    "http://localhost:8083/swagger-ui.html",
+                    "http://localhost:8084/swagger-ui.html",
+                    "http://localhost:8085/swagger-ui.html",
+                    "http://localhost:8761",
+                    "http://localhost:15672",
+                    "https://gemini.google.com/app/bb4da5c02ed52885"
+                ]
+            }
+        },
+        "cleanup_apps": [
+            "steam.exe",
+            "discord.exe",
+            "spotify.exe"
+        ]
+    },
+    
+    "gaming": {
+        "profiles": {
+            "steam": {
+                "path": "C:\\Program Files (x86)\\Steam\\steam.exe",
+                "args": []
+            }
+        },
+        "cleanup_apps": [
+            "code.exe",
+            "idea64.exe",
+            "studio64.exe",
+            "slack.exe",
+            "postman.exe",
+            "java.exe"
+        ]
+    },
+    "relaxed": {
+        "brightness": 20,
+        "system_actions": ["mute_notifications"],
+        "cleanup_apps": ["code.exe", "postman.exe"]
+    }
+
+}
