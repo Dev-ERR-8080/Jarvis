@@ -215,8 +215,8 @@ def ums_login(driver, username, password):
     print("[LOGIN] Checking login state...")
 
     # --- Element Locators (Constants) ---
-    USERNAME_ID = "txtU"
-    PASSWORD_ID = "TxtpwdAutoId_8767" 
+    USERNAME_FIELD_ID = "txtU"
+    PASSWORD_FIELD_ID = "TxtpwdAutoId_8767" 
     CAPTCHA_FIELD_ID = "CaptchaCodeTextBox"
     CAPTCHA_IMG_ID = "c_loginnew_examplecaptcha_CaptchaImage"
     LOGIN_BUTTON_ID = "iBtnLogins150203125"
@@ -224,7 +224,7 @@ def ums_login(driver, username, password):
     try:
         # Initial check for login form presence
         WebDriverWait(driver, 10).until(
-            EC.presence_of_element_located((By.ID, USERNAME_ID))
+            EC.presence_of_element_located((By.ID, USERNAME_FIELD_ID))
         )
         print("[LOGIN] Login page detected.")
     except TimeoutException:
@@ -241,7 +241,7 @@ def ums_login(driver, username, password):
         # 🚨 PHASE 1: FILL USERNAME
         try:
             # 1. Re-find immediately before interacting
-            username_field = driver.find_element(By.ID, USERNAME_ID) 
+            username_field = driver.find_element(By.ID, USERNAME_FIELD_ID) 
             
             # 2. Aggressive Clear
             username_field.clear()
@@ -262,7 +262,7 @@ def ums_login(driver, username, password):
         # 🚨 PHASE 2: FILL PASSWORD (Must re-find AFTER username interaction)
         try:
             # 1. Re-find immediately before interacting
-            password_field = driver.find_element(By.ID, PASSWORD_ID) # RE-FIND HERE
+            password_field = driver.find_element(By.ID, PASSWORD_FIELD_ID) # RE-FIND HERE
             
             # 2. Aggressive Clear
             password_field.clear()
