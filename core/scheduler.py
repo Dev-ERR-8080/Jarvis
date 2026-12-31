@@ -78,6 +78,7 @@ def schedule_reminder_at(task, time_str):
     return job
 
 def schedule_reminder_in(task, minutes):
+    print(f"[DEBUG] Received request to schedule reminder in scheduler for '{task}' in {minutes} minutes.")
     run_dt = datetime.now() + timedelta(minutes=minutes)
     job = _schedule_job_at(task, run_dt)
     reminders = _load_persisted()

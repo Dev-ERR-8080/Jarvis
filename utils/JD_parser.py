@@ -8,7 +8,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 NOTION_TOKEN = os.getenv("NOTION_API_KEY")  
-PARENT_PAGE_ID = os.getenv("NOTION_PARENT_PAGE_ID")
+PARENT_PAGE_ID = os.getenv("NOTION_PLACEMENT_PARENT_PAGE_ID")
 
 try:
     notion = NotionInteraction(token=NOTION_TOKEN, parent_page_id=PARENT_PAGE_ID)

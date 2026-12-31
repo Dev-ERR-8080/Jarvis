@@ -3,7 +3,6 @@ import screen_brightness_control  as sbc
 import platform
 import os
 import webbrowser
-import pywhatkit
 import requests
 import psutil
 import platform
@@ -12,6 +11,7 @@ import os
 import datetime
 from dotenv import load_dotenv
 from PIL import ImageGrab
+import urllib
 
 
 
@@ -34,8 +34,13 @@ APPS = {
     }
 
 
-def play_youtube(query):
-    pywhatkit.playonyt(query)
+def play_youtube(query: str)->str:
+    
+    clean_query = query.strip()
+    encoded = urllib.parse.quote_plus(clean_query)
+    url = f"https://www.youtube.com/results?search_query={encoded}"
+    webbrowser.open(url)
+    return f"Opened YouTube search for '{clean_query}' in default browser."
     
 def get_time():
     return f"The time is {datetime.datetime.now().strftime('%H:%M:%S')}"
@@ -46,23 +51,18 @@ def get_date():
 def take_screenshot(filename=None):
     """Captures a screenshot of the entire screen."""
     try:
-        # Create a 'screenshots' folder if it doesn't exist
-        save_path = os.path.join(os.path.expanduser('~'), 'onedrive/pictures')
-        os.makedirs(save_path, exist_ok=True)
-
-        # Generate a default filename if none is provided
-        if filename is None:
-            timestamp = datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
-            filename = f"screenshots/screenshot_{timestamp}.png"
-
-        # Capture the screenshot and save it
-        full_path = os.path.join(save_path, filename)
+        from PIL import ImageGrab
+        screenshot_dir = os.path.join(os.path.expanduser("~"), "Pictures", "JarvisScreenshots")
+        os.makedirs(screenshot_dir, exist_ok=True)
+        import datetime
+        timestamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
+        filepath = os.path.join(screenshot_dir, f"screenshot_{timestamp}.png")
         
-        screenshot = ImageGrab.grab()
-        screenshot.save(full_path)
-        return f"Screenshot saved to {filename}"
+        img = ImageGrab.grab()
+        img.save(filepath)
+        return f"Screenshot saved to: {filepath}"
     except Exception as e:
-        return f"Failed to take a screenshot: {e}"
+        return f"Failed to capture screenshot: {e}"
 
 
 def get_battery_status():

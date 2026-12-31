@@ -4,7 +4,8 @@ import datetime
 import difflib
 import os
 import re
-from openai import audio
+import sys
+from openai import Client, audio
 import spacy
 import wikipedia
 from winotify import Notification
@@ -12,10 +13,12 @@ from services.calendar_service import add_events_to_calendar
 from services.email_processor import extract_events_from_emails
 from utils.screen_interaction import ScreenInteraction
 from services.email_service import send_email_cmd, send_formatted_email_cmd
-from utils import system_actions, notifier
+from utils import file_manager, system_actions, notifier
 from core import scheduler
 import threading
 from win10toast_click import ToastNotifier
+from models.model import GeminiModel
+from core.intent_router import answer_general_query
 
 toaster = ToastNotifier()
 
@@ -128,11 +131,11 @@ def wiki_cmd(query):
     except Exception as e:
         return f"Could not find summary: {e}"
     
-# def send_email_cmd(to_email, subject, body):
-#     """Wrapper for sending email as a command."""
-#     print(f"Sending email to {to_email}...")
-#     response = send_email_cmd(to_email, subject, body)
-#     return response
+def send_email_cmd(to_email, subject, body):
+    """Wrapper for sending email as a command."""
+    print(f"Sending email to {to_email}...")
+    response = send_email_cmd(to_email, subject, body)
+    return response
 
 def process_and_add_events_cmd():
     """
@@ -151,22 +154,202 @@ def process_and_add_events_cmd():
     response = add_events_to_calendar(events)
     return response
 
+# def run_background_task(command, title="Jarvis Task", message="Running in background..."):
+#     """
+#     Runs a given command as a background thread and shows a toast notification.
+#     """
+#     def task():
+#         notifier.show_status_toast(title, f"{message}", threaded=True)
+#         try:
+#             subprocess.run(command, creationflags=subprocess.CREATE_NEW_CONSOLE)
+#             notifier.show_status_toast(title, "✅ Task completed successfully.", threaded=True)
+#         except Exception as e:
+#             notifier.show_status_toast(title, f"❌ Task failed: {e}", threaded=True)
+
+#     thread = threading.Thread(target=task, daemon=True)
+#     thread.start()
+
 def run_background_task(command, title="Jarvis Task", message="Running in background..."):
-    """
-    Runs a given command as a background thread and shows a toast notification.
-    """
+    
+    # 🚨 Initial Status Toast: Send immediately from the main thread
+    # Removed 'duration' and 'threaded' from the call, relying on notifier's internal threading
+    notifier.show_status_toast(title, message) 
+
     def task():
-        notifier.show_status_toast(title, f"{message}", duration=5, threaded=True)
         try:
-            subprocess.run(command, creationflags=subprocess.CREATE_NEW_CONSOLE)
-            notifier.show_status_toast(title, "✅ Task completed successfully.", duration=5, threaded=True)
+            # 1. Run the subprocess (Scraper)
+            # Use CREATE_NEW_CONSOLE to ensure the scraper runs visually in its own window
+            subprocess.run(command, creationflags=subprocess.CREATE_NEW_CONSOLE) 
+            
+            # 2. Success Toast (Removed duration and threaded)
+            notifier.show_status_toast(title, "✅ Task completed successfully.")
+            
         except Exception as e:
-            notifier.show_status_toast(title, f"❌ Task failed: {e}", duration=5, threaded=True)
+            # 3. Failure Toast (Removed duration and threaded)
+            notifier.show_status_toast(title, f"❌ Task failed: {e}")
+            print(f"--- BACKGROUND TASK ERROR ---: {e}") 
 
     thread = threading.Thread(target=task, daemon=True)
     thread.start()
 
+def placement_automation_cmd():
+    try:
+        # Get the path to the project root (D:\jarvis)
+        # This assumes commands.py is inside core/
+        project_root = os.path.join(os.path.dirname(__file__), "..")
+        
+        # Define the scraper path relative to the project root
+        scraper_path_relative = os.path.join("utils", "live_scraper.py")
+        
+        # Determine the user data directory 
+        user_data_dir = r"C:\Users\reddy\AppData\Local\Google\Chrome\User Data\Default"
+        profile_dir = "Default"
+        
+        cmd = [
+            sys.executable,  
+            scraper_path_relative, 
+            "--drives-url", "https://ums.lpu.in/Placements/HomePlacementStudent.aspx",
+            "--user-data-dir", user_data_dir,
+            "--profile-dir", profile_dir
+        ]
+
+        print(f"[DEBUG] Executing scraper from CWD: {project_root}")
+        
+        # 🚨 KEY FIX: Set the cwd to the project root
+        result = subprocess.run(
+            cmd, 
+            cwd=project_root # <--- THIS is the fix
+        )
+        
+        # ... (logging and return success message) ...
+        print("\n--- SCRAPER OUTPUT ---")
+        print(result.stdout)
+        print("----------------------\n")
+        
+        return "The placement drive check and Notion update have been completed."
+
+    except subprocess.CalledProcessError as e:
+        # ... (error handling) ...
+        print(f"\n--- SCRAPER ERROR ---: {e.stderr}")
+        return f"❌ Placement automation failed! Error: {e.stderr[:200]}..."
+    except Exception as e:
+        return f"❌ Failed to start placement automation: {e}"
+    
 nlp=spacy.load("en_core_web_sm")
+
+# Place this at the bottom of core/commands.py
+
+def handle_command_intent(routing_data):
+    """
+    Dispatches commands using structured router payloads.
+    Falls back to legacy NLP string parsing if legacy string input is provided.
+    """
+    # 1. Backward compatibility wrapper (if string is passed)
+    if isinstance(routing_data, str):
+        return handle_command(routing_data)
+        
+    # 2. Extract Intent and Parameters from the structured router dictionary
+    intent = routing_data.get("intent")
+    params = routing_data.get("extracted_parameters", {})
+    
+    print(f"[DISPATCHER] Routing intent: {intent} with params: {params}")
+    
+    # 3. Direct route maps matching RoutingSchema exactly
+    if intent == "GET_TIME":
+        return get_time()
+        
+    elif intent == "GET_DATE":
+        return get_date()
+        
+    elif intent == "OPEN_APP":
+        return open_app_cmd(params.get("app_name"))
+        
+    elif intent == "WEB_SEARCH":
+        return search_cmd(params.get("query"))
+        
+    elif intent == "PLAY_YOUTUBE":
+        return play_cmd(params.get("query"))
+        
+    elif intent == "GET_WEATHER":
+        return weather_cmd(params.get("location"))
+        
+    elif intent == "TAKE_SCREENSHOT":
+        return screenshot_cmd()
+        
+    elif intent == "SET_BRIGHTNESS":
+        return system_actions.set_brightness(params.get("level", 50))
+        
+    elif intent == "TOGGLE_AIRPLANE_MODE":
+        return toggle_airplane_mode_cmd()
+        
+    elif intent == "SYSTEM_STATS":
+        return sys_stats_cmd()
+        
+    elif intent == "GET_BATTERY":
+        return get_battery_cmd()
+        
+    elif intent == "SET_REMINDER":
+        # Uses your scheduler library
+        task = params.get("task", "Reminder")
+        time_val = params.get("time", "10 minutes")
+        # Route to your schedule helper dynamically
+        if "minute" in time_val or "hour" in time_val:
+            # Parse minutes out
+            import re
+            m = re.search(r"(\d+)", time_val)
+            minutes = int(m.group(1)) if m else 10
+            return scheduler.schedule_reminder_in(task, minutes)
+        else:
+            return scheduler.schedule_reminder_at(task, time_val)
+            
+    elif intent == "LIST_REMINDERS":
+        return scheduler.list_reminders()
+        
+    elif intent == "SYSTEM_ACTION":
+        return sys_action_cmd(params.get("action"))
+        
+    elif intent == "WIKIPEDIA_SEARCH":
+        return wiki_cmd(params.get("query"))
+        
+    elif intent == "PROCESS_EMAIL_EVENTS":
+        return process_and_add_events_cmd()
+        
+    elif intent == "PLACEMENT_AUTOMATION":
+        return placement_automation_cmd()
+        
+    elif intent == "SEND_EMAIL":
+        to_emails = params.get("to_emails", ["preethamreddyyelamancha@gmail.com"])
+        subject = params.get("subject", "Automated Email from Jarvis")
+        body = params.get("body", "")
+        return send_formatted_email_cmd(to_emails, subject, body)
+        
+    elif intent == "MINIMIZE_WINDOW":
+        return ScreenInteraction.minimize_window(title=params.get("window_name"))
+        
+    elif intent == "CLOSE_WINDOW":
+        return ScreenInteraction.close_window(params.get("window_name"))
+        
+    elif intent == "TYPE_TEXT":
+        return ScreenInteraction.type_in_textbox(params.get("target"), params.get("text"))
+        
+    elif intent == "CLICK_BUTTON":
+        return ScreenInteraction.click_button(params.get("target"), params.get("button_name"))
+        
+    elif intent == "EXIT":
+        return "Goodbye!"
+        
+    elif intent == "CONVERSATIONAL_CHAT":
+        # Use our grounded search capability to respond without hallucinating
+        raw_query = params.get("raw_command", routing_data.get("raw_command", ""))
+        if not raw_query:
+            # If routed here but query parameter extraction was raw
+            raw_query = routing_data.get("extracted_parameters", {}).get("raw_command", "")
+        return answer_general_query(raw_query)
+        
+    return "Sorry, I am not programmed to handle this action yet."
+
+
+
 
 def handle_command(command: str ):
     doc = nlp(command.strip().lower())
@@ -174,7 +357,9 @@ def handle_command(command: str ):
     action = None
     time = None
     
-    # 1. Intent Check (Already updated)
+    
+    
+    # reminder
     if any(token.lemma_ in ["remind", "reminder", "remember"] for token in doc):
         
         # --- Time/Duration Extraction (Your updated logic) ---
@@ -206,10 +391,7 @@ def handle_command(command: str ):
                                 time = token.text + " minutes"
                                 break
 
-        # --- Action Extraction (The Missing Logic) ---
-        
-        # Strategy 1: Dependency Parsing (Best for "remind me to X")
-        # Look for the main verb and its dependent clauses, usually after "to" or "that".
+
         for token in doc:
             # Target the main verbs that trigger the reminder (e.g., 'remind', 'set')
             if token.lemma_ in ["remind", "set", "tell"]:
@@ -243,16 +425,14 @@ def handle_command(command: str ):
                 if action:
                     break
 
-        # Strategy 2: Fallback Token Filtering (Simple, less accurate but catches many cases)
+        
         if not action:
-            # Collect all Nouns, Proper Nouns, and Verbs that aren't the command keywords
+            
             relevant_tokens = []
             
-            # Keywords to ignore (we know these are part of the command structure)
             ignore_lemmas = {"remind", "reminder", "remember", "me", "after", "in", "to", "for", "set", "a", "my"}
             
             for token in doc:
-                # Exclude time-related tokens that might have been inferred
                 if time and token.text in time.split():
                     continue
                 
@@ -260,18 +440,13 @@ def handle_command(command: str ):
                     relevant_tokens.append(token.text)
             
             if relevant_tokens:
-                # Use the relevant tokens as the action, simple but effective
                 action = " ".join(relevant_tokens).strip()
 
-        # --- Action Execution ---
-        
-        # Filter out "drink" if the action is just "drink" and the time is set 
-        # (Assuming the "drink water" is the primary goal)
+       
         if action == "drink" and time:  
             action = "drink water"
             
         if action and time:
-            # This is where you call your actual scheduler function: set_reminder_cmd(action, time)
             
             return f"Reminder set for: '{action}' in {time}"
         elif action:
@@ -281,6 +456,56 @@ def handle_command(command: str ):
         else:
             return "I need more information to set a reminder. Please specify what and when."
 
+    # Assuming nlp is loaded (nlp = spacy.load("en_core_web_sm"))
+    # from utils import file_manager 
+
+    # File Management Intents (Add this block in commands.py)
+    # --- Find/List Files ---
+    if any(kw in c for kw in ["list files", "show contents", "what's in"]):
+        # Use regex to extract the target directory name, if specified
+        m = re.search(r"(?:list|show contents of|what's in) (.+)", c)
+        target_dir = m.group(1).strip() if m else "."
+        
+        # Simple cleanup to remove leading articles like 'the'
+        if target_dir.lower().startswith("the "):
+            target_dir = target_dir[4:]
+            
+        return file_manager.list_directory_contents(target_dir)
+
+    # --- Create Directory ---
+    if any(kw in c for kw in ["create folder", "make directory"]):
+        m = re.search(r"(?:create folder|make directory) called (.+)", c)
+        if m:
+            dir_name = m.group(1).strip()
+            return file_manager.create_directory(dir_name)
+        return "Please specify the name of the folder you want to create."
+
+    # --- Move/Rename File ---
+    if any(kw in c for kw in ["move", "rename"]):
+        # Example: "move fileA to folderB" OR "rename oldName to newName"
+        m = re.search(r"move (.+) to (.+)", c)
+        if m:
+            source = m.group(1).strip()
+            destination = m.group(2).strip()
+            return file_manager.move_file_or_dir(source, destination)
+            
+        m = re.search(r"rename (.+) to (.+)", c)
+        if m:
+            source = m.group(1).strip()
+            destination = m.group(2).strip()
+            return file_manager.move_file_or_dir(source, destination)
+        
+        # If the user just says "move" or "rename", prompt for full command
+        return "Please specify the source and destination for the move/rename operation."
+
+    # --- Delete File/Folder ---
+    if any(kw in c for kw in ["delete file", "remove folder", "erase"]):
+        # Example: "delete the file named documents/report.txt"
+        m = re.search(r"(?:delete|remove|erase) (?:file|folder)? (.+)", c)
+        if m:
+            target = m.group(1).strip()
+            return file_manager.delete_file_or_dir(target)
+        return "Please specify the file or folder you want to delete."
     
     # Placement drive automation
     if any(kw in command for kw in [
@@ -307,7 +532,8 @@ def handle_command(command: str ):
 
         except Exception as e:
             return f"❌ Failed to start placement automation: {e}"
-    
+
+
     # Check for events from emails
     if "check for events" in c or "process my unread emails" in c:
         return run_background_task(
@@ -359,7 +585,7 @@ def handle_command(command: str ):
         return wiki_cmd(command)
 
     # System actions
-    sys_actions = ["shutdown", "restart", "log off", "lock"]
+    sys_actions = ["shutdown", "restart", "log off", "lock","sleep"]
     for action in sys_actions:
         if action in c:
             return sys_action_cmd(action)

@@ -1,6 +1,7 @@
 import threading
 from plyer import audio, notification
 from winotify import Notification
+from plyer.platforms.win.notification import WindowsNotification 
 
 def show_notification(title, message,timeout=5):
     notification.notify(
@@ -20,10 +21,9 @@ def show_status_toast(title, message, sound=True):
                 title=title,
                 msg=message,
                 duration="short",
-                icon=r"D:\jarvis\assets\jarvis_icon.ico"  # optional path
+                icon=r"D:\jarvis\assets\jarvis_icon.png"  # optional path
             )
-            if sound:
-                toast.set_audio(audio.Default, loop=False)
+            
             toast.show()
 
         threading.Thread(target=_notify, daemon=True).start()

@@ -100,6 +100,7 @@
 import os
 from notion_client import Client
 from dotenv import load_dotenv
+import requests
 load_dotenv()
 
 class NotionInteraction:
@@ -121,7 +122,62 @@ class NotionInteraction:
 
         self.client = Client(auth=token)
         self.parent_page_id = parent_page_id
+        self.headers = {
+            "Authorization": f"Bearer {token}",
+            "Content-Type": "application/json",
+            "Notion-Version": "2022-06-28" 
+        }
+        
+    def append_text_to_page(self, page_id, text):
+        """
+        Appends a paragraph block to a specific Notion page using the SDK.
+        This is now consistent with how add_parsed_jd_to_page works.
+        """
+        try:
+            new_block = [
+                {
+                    "object": "block",
+                    "type": "paragraph",
+                    "paragraph": {
+                        "rich_text": [
+                            {
+                                "type": "text",
+                                "text": {"content": text}
+                            }
+                        ]
+                    }
+                }
+            ]
+            
+            # Using the SDK (self.client) instead of manual requests
+            response = self.client.blocks.children.append(
+                block_id=page_id,
+                children=new_block
+            )
+            return response
+        except Exception as e:
+            print(f"[Notion Error] Failed to append text: {e}")
+            return None
 
+    def create_meeting_page(self, title):
+        """Creates a new page for the meeting and returns its ID."""
+        try:
+            new_page = self.client.pages.create(
+                parent={"page_id": self.parent_page_id},
+                properties={
+                    "title": [
+                        {
+                            "text": {
+                                "content": title
+                            }
+                        }
+                    ]
+                }
+            )
+            return new_page["id"]
+        except Exception as e:
+            print(f"[Notion Error] Failed to create meeting page: {e}")
+            return None
     def add_parsed_jd_to_page(self, jd_data: dict, page_title=None):
         """
         Creates a new Notion page and adds the parsed JD data to it.

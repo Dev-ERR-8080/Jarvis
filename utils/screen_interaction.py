@@ -15,7 +15,7 @@ class ScreenInteraction:
         except Exception as e:
             return f"Failed to connect to application: {e}"
 
-    def minimize_window(self, title):
+    def minimize_window( title):
         """Minimize a window by title."""
         try:
             window = Desktop(backend="uia").window(title_re=f".*{title}.*")
